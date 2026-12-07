@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <title>{{ ({ Invoice: 'חשבונית', TaxInvoice: 'חשבונית מס', Receipt: 'קבלה' })[$('Search records').first().json.DocType ?? $('Search records').first().json.fields?.DocType] ?? 'חשבונית' }}</title>
+  <style>
+    body { font: 16px Arial, sans-serif; color: #18263a; max-width: 640px; margin: 40px auto; padding: 24px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 24px; }
+    th, td { padding: 12px; border-bottom: 1px solid #dce3eb; }
+    th { text-align: right; }
+    td { text-align: left; }
+    .total { background: #eef3f8; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <p>NeonGrid</p>
+
+  <h1>{{ ({ Invoice: 'חשבונית', TaxInvoice: 'חשבונית מס', Receipt: 'קבלה' })[$('Search records').first().json.DocType ?? $('Search records').first().json.fields?.DocType] ?? 'חשבונית' }} מס׳ <bdi>{{ $('Search records').first().json.InvoiceNumber ?? $('Search records').first().json.fields?.InvoiceNumber }}</bdi></h1>
+
+  <p>תאריך: <bdi>{{ new Date($('Search records').first().json.IssueDate || $('Search records').first().json.fields?.IssueDate || $('Search records').first().json.Created || $('Search records').first().json.fields?.Created || $('Search records').first().json.createdTime).toLocaleDateString('en-GB', { timeZone: 'Asia/Jerusalem' }) }}</bdi></p>
+
+  <p>מזהה לקוח: <bdi>{{ String($('Search records').first().json.CustomerId ?? $('Search records').first().json.fields?.CustomerId ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}</bdi></p>
+
+  <table>
+    <tr>
+      <th>סכום לפני מע״מ</th>
+      <td dir="ltr">₪ {{ Number($('Search records').first().json.Amount ?? $('Search records').first().json.fields?.Amount).toFixed(2) }}</td>
+    </tr>
+    <tr>
+      <th>מע״מ</th>
+      <td dir="ltr">₪ {{ Number($('Search records').first().json.VatAmount ?? $('Search records').first().json.fields?.VatAmount).toFixed(2) }}</td>
+    </tr>
+    <tr class="total">
+      <th>{{ ($('Search records').first().json.DocType ?? $('Search records').first().json.fields?.DocType) === 'Receipt' ? 'סכום שהתקבל' : 'סכום לתשלום' }}</th>
+      <td dir="ltr">₪ {{ Number($('Search records').first().json.Total ?? $('Search records').first().json.fields?.Total).toFixed(2) }}</td>
+    </tr>
+  </table>
+</body>
+</html>

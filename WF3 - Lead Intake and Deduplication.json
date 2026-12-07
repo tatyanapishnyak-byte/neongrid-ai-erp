@@ -1,0 +1,383 @@
+{
+  "name": "WF3 - Lead Intake and Deduplication",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "authentication": "airtableTokenApi",
+        "baseId": {
+          "__rl": true,
+          "value": "appXXXXXXXXXXXXXX",
+          "mode": "id"
+        },
+        "tableId": {
+          "__rl": true,
+          "value": "https://airtable.com/appXXXXXXXXXXXXXX/tblXXXXXXXXXXXXXX/viwXXXXXXXXXXXXXX?blocks=hide",
+          "mode": "url"
+        },
+        "triggerField": "Created",
+        "additionalFields": {
+          "fields": "Created,Email,Status",
+          "formula": "OR({Status}=BLANK(), {Status}='New')"
+        }
+      },
+      "type": "n8n-nodes-base.airtableTrigger",
+      "typeVersion": 1,
+      "position": [
+        -928,
+        -160
+      ],
+      "id": "cf8a630f-0035-4e2c-b2e6-8739e8a83b67",
+      "name": "Airtable Trigger"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -704,
+        -160
+      ],
+      "id": "640027aa-9ac0-4ea4-a335-816243612709",
+      "name": "Each Lead"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "AI-ERP 53500"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "Leads"
+        },
+        "filterByFormula": "={{ ($json.fields.Email ?? '').trim()\n  ? 'LOWER(TRIM({Email} & \"\"))=' + JSON.stringify($json.fields.Email.trim().toLowerCase())\n  : 'RECORD_ID()=' + JSON.stringify($json.id) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -464,
+        -96
+      ],
+      "id": "59897232-63f6-4688-944a-32b5bb8aab39",
+      "name": "Search records"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dcaeb598-3918-4599-9b34-9534944a0970",
+              "name": "=leadId",
+              "value": "={{ $('Each Lead').item.json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "c0c437fd-fc8f-497e-96c5-392077c84995",
+              "name": "=hasEmail",
+              "value": "={{ ($('Each Lead').item.json.fields.Email ?? '').trim() ? 'yes' : 'no' }}",
+              "type": "string"
+            },
+            {
+              "id": "fd5d1207-46fd-482b-a09e-98bcae3c1ace",
+              "name": "=originalStatus",
+              "value": "={{ $('Each Lead').item.json.fields.Status ?? 'New' }}",
+              "type": "string"
+            },
+            {
+              "id": "b6c3589f-8788-4309-8e76-2fff45c99505",
+              "name": "=foundId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "25ca3ee1-0799-4654-b4eb-df45ded1a3b3",
+              "name": "=foundCreated",
+              "value": "={{ $json.Created ?? $json.fields?.Created ?? $json.createdTime }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -240,
+        -96
+      ],
+      "id": "5dd5652b-1d02-4a9b-869c-7b43e2113d5c",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "foundCreated"
+            },
+            {
+              "fieldName": "foundId"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -96
+      ],
+      "id": "3bd184f7-7a4d-4d5c-affa-77e60c52fb65",
+      "name": "Sort"
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "field": "foundId"
+            },
+            {
+              "aggregation": "concatenate",
+              "field": "foundId"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "leadId,hasEmail,originalStatus",
+        "options": {
+          "outputFormat": "separateItems"
+        }
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        208,
+        -96
+      ],
+      "id": "e61df7b5-cb61-4dfb-ba07-bcc397da8237",
+      "name": "Summarize"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "AI-ERP 53500"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.leadId }}",
+            "Status": "={{ $json.originalStatus && $json.originalStatus !== 'New'\n  ? $json.originalStatus\n  : ($json.hasEmail === 'no'\n    ? 'Error - Missing Email'\n    : ($json.count_foundId > 1 && $json.leadId !== $json.concatenated_foundId.split(',')[0].trim()\n      ? 'Duplicate'\n      : 'Ready')) }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Created",
+              "displayName": "Created",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        -96
+      ],
+      "id": "ad15b59e-dfad-4c10-9ab9-2d7dde11a952",
+      "name": "Update record"
+    },
+    {
+      "parameters": {
+        "content": "קולט לידים, מאתר כפילויות לפי כתובת דוא״ל ומעדכן סטטוס. נדרשים Airtable וטבלת Leads עם שדה Created."
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -400
+      ],
+      "id": "0f6aa8d1-a181-46a3-80f4-ac93a2d8671b",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Airtable Trigger": {
+      "main": [
+        [
+          {
+            "node": "Each Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Each Lead": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Sort",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort": {
+      "main": [
+        [
+          {
+            "node": "Summarize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize": {
+      "main": [
+        [
+          {
+            "node": "Update record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update record": {
+      "main": [
+        [
+          {
+            "node": "Each Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}

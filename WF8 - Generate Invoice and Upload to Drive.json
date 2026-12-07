@@ -1,0 +1,484 @@
+{
+  "name": "WF8 - Generate Invoice and Upload to Drive",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -896,
+        -64
+      ],
+      "id": "fd2ef2d5-7cfd-4309-83e5-bc06fbdff7dd",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "appXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "AI-ERP 53500"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "Invoices"
+        },
+        "filterByFormula": "AND({Status}='Ready', {PdfUrl}=BLANK())",
+        "returnAll": false,
+        "limit": 1,
+        "options": {},
+        "sort": {
+          "property": [
+            {
+              "field": "InvoiceNumber"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -672,
+        -64
+      ],
+      "id": "8ca14c80-3c8c-4ba4-94aa-9ee700b4e934",
+      "name": "Search records"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "AI-ERP 53500"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $json.id }}",
+            "Status": "Generating"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "InvoiceNumber",
+              "displayName": "InvoiceNumber",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "CustomerId",
+              "displayName": "CustomerId",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Amount",
+              "displayName": "Amount",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "VatAmount",
+              "displayName": "VatAmount",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "PdfUrl",
+              "displayName": "PdfUrl",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Created",
+              "displayName": "Created",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        -448,
+        -64
+      ],
+      "id": "eaa8d2bd-d2d2-4695-b6a5-7d7ff2c32dcf",
+      "name": "Mark Generating"
+    },
+    {
+      "parameters": {
+        "html": "<!doctype html>\n<html lang=\"he\" dir=\"rtl\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>{{ ({ Invoice: 'חשבונית', TaxInvoice: 'חשבונית מס', Receipt: 'קבלה' })[$('Search records').first().json.DocType ?? $('Search records').first().json.fields?.DocType] ?? 'חשבונית' }}</title>\n  <style>\n    body { font: 16px Arial, sans-serif; color: #18263a; max-width: 640px; margin: 40px auto; padding: 24px; }\n    table { width: 100%; border-collapse: collapse; margin-top: 24px; }\n    th, td { padding: 12px; border-bottom: 1px solid #dce3eb; }\n    th { text-align: right; }\n    td { text-align: left; }\n    .total { background: #eef3f8; font-weight: bold; }\n  </style>\n</head>\n<body>\n  <p>NeonGrid</p>\n\n  <h1>{{ ({ Invoice: 'חשבונית', TaxInvoice: 'חשבונית מס', Receipt: 'קבלה' })[$('Search records').first().json.DocType ?? $('Search records').first().json.fields?.DocType] ?? 'חשבונית' }} מס׳ <bdi>{{ $('Search records').first().json.InvoiceNumber ?? $('Search records').first().json.fields?.InvoiceNumber }}</bdi></h1>\n\n  <p>תאריך: <bdi>{{ new Date($('Search records').first().json.IssueDate || $('Search records').first().json.fields?.IssueDate || $('Search records').first().json.Created || $('Search records').first().json.fields?.Created || $('Search records').first().json.createdTime).toLocaleDateString('en-GB', { timeZone: 'Asia/Jerusalem' }) }}</bdi></p>\n\n  <p>מזהה לקוח: <bdi>{{ String($('Search records').first().json.CustomerId ?? $('Search records').first().json.fields?.CustomerId ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}</bdi></p>\n\n  <table>\n    <tr>\n      <th>סכום לפני מע״מ</th>\n      <td dir=\"ltr\">₪ {{ Number($('Search records').first().json.Amount ?? $('Search records').first().json.fields?.Amount).toFixed(2) }}</td>\n    </tr>\n    <tr>\n      <th>מע״מ</th>\n      <td dir=\"ltr\">₪ {{ Number($('Search records').first().json.VatAmount ?? $('Search records').first().json.fields?.VatAmount).toFixed(2) }}</td>\n    </tr>\n    <tr class=\"total\">\n      <th>{{ ($('Search records').first().json.DocType ?? $('Search records').first().json.fields?.DocType) === 'Receipt' ? 'סכום שהתקבל' : 'סכום לתשלום' }}</th>\n      <td dir=\"ltr\">₪ {{ Number($('Search records').first().json.Total ?? $('Search records').first().json.fields?.Total).toFixed(2) }}</td>\n    </tr>\n  </table>\n</body>\n</html>"
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.3,
+      "position": [
+        -224,
+        -64
+      ],
+      "id": "3c024aab-ae28-4248-bdcb-08fc20c72c8c",
+      "name": "HTML"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "html",
+        "options": {
+          "fileName": "={{ 'Invoice-' + ($('Search records').first().json.InvoiceNumber ?? $('Search records').first().json.fields?.InvoiceNumber) + '.html' }}"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        -64
+      ],
+      "id": "b54a4344-753c-4b64-bc08-760a188a6c54",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "name": "={{ $binary.data.fileName }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "YOUR_INVOICES_FOLDER_ID",
+          "mode": "id",
+          "cachedResultName": "AI-ERP 53500"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        224,
+        -64
+      ],
+      "id": "8430a5c3-b030-4130-9721-cf633e90b219",
+      "name": "Upload file",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "appXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "AI-ERP 53500"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblXXXXXXXXXXXXXX",
+          "mode": "list",
+          "cachedResultName": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $('Search records').first().json.id }}",
+            "Status": "={{ $json.id && !$json.error ? 'Issued' : 'Error - Drive Upload' }}",
+            "PdfUrl": "={{ $json.id && !$json.error ? ($json.webViewLink || ('https://drive.google.com/file/d/' + $json.id + '/view')) : null }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "InvoiceNumber",
+              "displayName": "InvoiceNumber",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "CustomerId",
+              "displayName": "CustomerId",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Amount",
+              "displayName": "Amount",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "VatAmount",
+              "displayName": "VatAmount",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Total",
+              "displayName": "Total",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "PdfUrl",
+              "displayName": "PdfUrl",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Created",
+              "displayName": "Created",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        -64
+      ],
+      "id": "5c400cae-c3f8-4bdf-9630-d6ae30db81c7",
+      "name": "Update record"
+    },
+    {
+      "parameters": {
+        "content": "מפיק מסמך HTML בעברית, מעלה אותו ל-Google Drive ושומר קישור ב-PdfUrl. נדרשים חשבונית בסטטוס Ready ותיקיית Drive."
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -304,
+        -320
+      ],
+      "id": "f5be5810-483b-46ee-a43a-4ddbb31dc5c4",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search records": {
+      "main": [
+        [
+          {
+            "node": "Mark Generating",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark Generating": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Update record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}

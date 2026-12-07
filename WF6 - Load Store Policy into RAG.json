@@ -1,0 +1,154 @@
+{
+  "name": "WF6 - Load Store Policy into RAG",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -816,
+        -192
+      ],
+      "id": "e0b389e9-e5aa-45ad-a2fd-1d9000e38900",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4e80d98c-e5b6-4387-89a3-a0d9127ee2e4",
+              "name": "policyText",
+              "value": "מדיניות השירות של חנות האלקטרוניקה AI-ERP 53500  שעות פעילות בימים א׳–ה׳ החנות פתוחה בין 09:00 ל־18:00. ביום ו׳ בין 09:00 ל־13:00. בשבת החנות סגורה.  משלוחים ואיסוף משלוח רגיל בישראל מגיע בתוך 3–5 ימי עסקים לאחר אישור ההזמנה. עלות המשלוח מוצגת לפני התשלום. איסוף עצמי אפשרי בתיאום מראש עם נציג.  החזרות והחלפות אפשר להגיש בקשה להחזרה או להחלפה בתוך 14 ימים מקבלת המוצר. יש לציין את מספר ההזמנה ולשמור את המוצר והאביזרים שהתקבלו איתו. נציג יבדוק את הבקשה ויאשר את המשך הטיפול.  אחריות תקופת האחריות ותנאיה מופיעים בדף המוצר או בתעודת האחריות. במקרה של תקלה יש לפנות לנציג עם שם המוצר ומספר ההזמנה.  תשלומים ומחירים אפשר לשלם בכרטיס אשראי בקופה. מחיר וזמינות של מוצר נבדקים בקטלוג המעודכן. פרטי תשלום נמסרים בקופה המאובטחת בלבד.  חשבוניות וקבלות לבקשת עותק של חשבונית או קבלה יש לפנות לנציג ולמסור את מספר ההזמנה.  סטטוס הזמנה הסטטוסים הם ממתינה לאישור, בטיפול, נשלחה, נמסרה ובוטלה. לבירור סטטוס של הזמנה מסוימת יש לפנות לנציג עם מספר ההזמנה.  הנחיות לשירות לקוחות יש לענות בעברית, בנימוס ובקצרה, על סמך מדיניות השירות והקטלוג. אם חסר מידע על מחיר, מלאי, אחריות או מועד הגעה, יש לומר שהמידע אינו זמין ולהציע לפנות לנציג. אישור החזר, שינוי הזמנה וטיפול בתשלום נעשים אצל נציג.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -592,
+        -192
+      ],
+      "id": "b0a989b3-64b2-476f-89bf-36f0a23cd79f",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        -416,
+        48
+      ],
+      "id": "cbda944d-22e3-4c3b-b9b1-5c4df39c8948",
+      "name": "Embeddings OpenAI"
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.policyText }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        -224,
+        48
+      ],
+      "id": "e2f798d6-1385-48ad-b953-02c408ba270a",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "content": "טוען את מדיניות החנות בעברית ומאתחל את מאגר הידע. דורש OpenAI ומופעל ידנית לפני WF7."
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -512,
+        -384
+      ],
+      "id": "146c6681-6bf9-46a6-87ac-1644f4f9ebfd",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "ai_erp_53500_store",
+          "mode": "list",
+          "cachedResultName": "ai_erp_53500_store"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.4,
+      "position": [
+        -384,
+        -192
+      ],
+      "id": "13f25b73-ea9e-4bb2-95eb-05e34edfc57c",
+      "name": "Qdrant Vector Store"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Qdrant Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
